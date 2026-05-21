@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="purple">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aynur Sync - Senkron Film Platformu</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: { 900: '#0a0a0f', 800: '#12121a', 700: '#1a1a2e', 600: '#252542' },
+                        accent: { 400: '#8b5cf6', 500: '#7c3aed', 600: '#6d28d9' },
+                        neon: { blue: '#3b82f6', purple: '#a855f7', pink: '#ec4899' }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-dark-900 text-white min-h-screen">
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="loading-screen">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">Aynur Sync yükleniyor...</p>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast">
+        <div class="toast-icon"><i class="fas fa-info-circle"></i></div>
+        <span class="toast-text"></span>
+    </div>
+
+    <!-- LOGIN SCREEN -->
+    <div id="loginScreen" class="login-screen hidden">
+        <div class="login-logo animate-float">
+            <i class="fas fa-layer-group"></i>
+        </div>
+        <h1 class="login-title gradient-text">Aynur Sync</h1>
+        <p class="login-subtitle">Ultimate Experience</p>
+
+        <!-- Tab Switcher -->
+        <div class="tab-switcher">
+            <button class="tab-btn active" data-tab="login">Giriş Yap</button>
+            <button class="tab-btn" data-tab="register">Kayıt Ol</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="loginForm" class="w-full max-w-[400px]">
+            <div class="form-group">
+                <label class="form-label">Kullanıcı Adı</label>
+                <div class="input-wrapper">
+                    <i class="fas fa-user"></i>
+                    <input type="text" id="loginUsername" class="input-field" placeholder="Kullanıcı adınız" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Şifre</label>
+                <div class="input-wrapper">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="loginPassword" class="input-field" placeholder="Şifreniz" required>
+                    <span class="toggle-password" onclick="togglePasswordVisibility('loginPassword', this)">
+                        <i class="fas fa-eye"></i>
+                    </span>
+                </div>
+            </div>
+            <div class="form-group flex items-center justify-between">
+                <label class="checkbox-wrapper">
+                    <input type="checkbox" id="rememberMe">
+                    <span>Beni Hatırla</span>
+                </label>
+                <a href="#" onclick="showToast('Özellik yakında geliyor!', 'info')" class="text-sm text-[#8b5cf6]">Şifremi Unuttum</a>
+            </div>
+            <button type="submit" class="btn-primary w-full mt-4">
+                <i class="fas fa-sign-in-alt mr-2"></i>Giriş Yap
+            </button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="registerForm" class="w-full max-w-[400px] hidden">
+            <div class="form-group">
+                <label class="form-label">Kullanıcı Adı</label>
+                <div class="input-wrapper">
+                    <i class="fas fa-user"></i>
+                    <input type="text" id="regUsername" class="input-field" placeholder="Kullanıcı adı seçin" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Şifre</label>
+                <div class="input-wrapper">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="regPassword" class="input-field" placeholder="Şifre (en az 4 karakter)" required minlength="4">
+                    <span class="toggle-password" onclick="togglePasswordVisibility('regPassword', this)">
+                        <i class="fas fa-eye"></i>
+                    </span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Şifre Tekrar</label>
+                <div class="input-wrapper">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="regConfirmPassword" class="input-field" placeholder="Şifrenizi tekrar girin" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="checkbox-wrapper">
+                    <input type="checkbox" id="acceptTerms" required>
+                    <span><a href="#" onclick="showLegal(); return false;" class="text-[#8b5cf6]">Kullanım Koşulları</a>nı kabul ediyorum</span>
+                </label>
+            </div>
+            <button type="submit" class="btn-primary w-full mt-4">
+                <i class="fas fa-user-plus mr-2"></i>Kayıt Ol
+            </button>
+        </form>
+
+        <div class="divider"><span>veya</span></div>
+
+        <button id="guestBtn" class="btn-guest">
+            <i class="fas fa-arrow-right"></i>
+            Misafir Olarak Devam Et
+        </button>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="mainApp" class="hidden">
+        <!-- Navbar -->
+        <nav class="navbar glass">
+            <div class="nav-logo">
+                <div class="nav-logo-icon">
+                    <i class="fas fa-layer-group"></i>
+                </div>
+                <span class="nav-logo-text gradient-text">Aynur <span style="color: var(--accent-pink);">Sync</span></span>
+            </div>
+            <div class="nav-actions">
+                <button class="btn-icon" onclick="showSection('home')" title="Ana Sayfa">
+                    <i class="fas fa-home"></i>
+                </button>
+                <button class="btn-icon" onclick="openModal('notificationsModal')" title="Bildirimler">
+                    <i class="fas fa-bell"></i>
+                </button>
+                <button class="btn-icon" onclick="openModal('themeModal')" title="Tema">
+                    <i class="fas fa-sun"></i>
+                </button>
+                <button class="btn-icon" onclick="openModal('profileModal')" title="Profil" style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-pink));">
+                    <i class="fas fa-user text-white"></i>
+                </button>
+            </div>
+        </nav>
+
+        <!-- HOME SECTION -->
+        <section id="home" class="section dashboard">
+            <!-- Welcome Card -->
+            <div class="card welcome-card">
+                <div class="welcome-avatar" id="welcomeAvatar">A</div>
+                <div class="welcome-info">
+                    <h2 id="welcomeName">Hoş Geldin!</h2>
+                    <p>Hazır</p>
+                </div>
+                <div class="welcome-stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="syncCount">0</div>
+                        <div class="stat-label">Sync</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="fileCount">0</div>
+                        <div class="stat-label">Dosya</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sync Card -->
+            <div class="card sync-card">
+                <div class="sync-card-header">
+                    <div class="sync-icon">
+                        <i class="fas fa-sync-alt"></i>
+                    </div>
+                    <div>
+                        <div class="sync-title">Hızlı Senkronizasyon</div>
+                        <div class="sync-status">Hazır - Son sync: -</div>
+                    </div>
+                </div>
+                <div class="sync-progress">
+                    <div class="sync-progress-bar" style="width: 0%"></div>
+                </div>
+                <button class="btn-sync" onclick="showSection('rooms')">
+                    <span>SYNC</span>
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="card stat-card">
+                    <div class="stat-card-icon"><i class="fas fa-folder"></i></div>
+                    <div class="stat-card-value" id="statFiles">0</div>
+                    <div class="stat-card-label">Dosya</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-card-icon"><i class="fas fa-bolt"></i></div>
+                    <div class="stat-card-value">0 <span style="font-size:14px; font-weight:400;">MB/s</span></div>
+                    <div class="stat-card-label">Hız</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-card-icon"><i class="fas fa-clock"></i></div>
+                    <div class="stat-card-value" id="statTime">00:00</div>
+                    <div class="stat-card-label">Saat</div>
+                </div>
+            </div>
+
+            <!-- Active Rooms -->
+            <div class="flex items-center justify-between mb-4 mt-8">
+                <h3 class="text-xl font-bold">Aktif Odalar</h3>
+                <button onclick="refreshRooms()" class="text-sm text-[#8b5cf6] hover:text-[#ec4899] transition">
+                    <i class="fas fa-sync-alt mr-1"></i>Yenile
+                </button>
+            </div>
+            <div id="roomsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Odalar buraya gelecek -->
+            </div>
+
+            <!-- Son Aktiviteler -->
+            <div class="flex items-center justify-between mb-4 mt-8">
+                <h3 class="text-xl font-bold">Son Aktiviteler</h3>
+                <a href="#" class="text-sm text-[#8b5cf6]">Tümü</a>
+            </div>
+            <div class="card activity-item">
+                <div class="activity-icon"><i class="fas fa-sync-alt"></i></div>
+                <div class="activity-info">
+                    <h4>Senkronizasyon tamamlandı</h4>
+                    <p>124 dosya güncellendi</p>
+                </div>
+                <div class="activity-time">2 dk önce</div>
+            </div>
+        </section>
+
+        <!-- ROOMS SECTION -->
+        <section id="rooms" class="section dashboard hidden">
+            <div class="text-center py-8">
+                <h2 class="text-3xl font-bold gradient-text mb-2">Tüm Odalar</h2>
+                <p class="text-gray-400">Aktif veya yeni odalara göz at</p>
+            </div>
+
+            <div class="flex gap-3 mb-6 justify-center flex-wrap">
+                <button onclick="filterRooms('all')" class="btn-primary text-sm px-6 py-2">Tümü</button>
+                <button onclick="filterRooms('public')" class="btn-secondary text-sm px-6 py-2">Şifresiz</button>
+                <button onclick="filterRooms('private')" class="btn-secondary text-sm px-6 py-2">Şifreli</button>
+                <button onclick="filterRooms('active')" class="btn-secondary text-sm px-6 py-2">İzleniyor</button>
+            </div>
+
+            <div class="flex gap-3 mb-6">
+                <button onclick="openModal('createModal')" class="btn-primary flex-1">
+                    <i class="fas fa-plus mr-2"></i>Oda Kur
+                </button>
+                <button onclick="openModal('joinModal')" class="btn-secondary flex-1">
+                    <i class="fas fa-door-open mr-2"></i>Katıl
+                </button>
+            </div>
+
+            <div id="allRoomsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Tüm odalar -->
+            </div>
+        </section>
+
+        <!-- AI SECTION -->
+        <section id="ai" class="section dashboard hidden">
+            <div class="text-center py-8">
+                <h2 class="text-3xl font-bold gradient-text mb-2"><i class="fas fa-brain mr-2"></i>Film AI</h2>
+                <p class="text-gray-400">Sana özel film önerileri al</p>
+            </div>
+
+            <div class="card mb-6">
+                <div class="flex gap-3 mb-4">
+                    <input type="text" id="aiQuery" placeholder="Film önerisi iste..." 
+                        class="input-field flex-1"
+                        onkeypress="if(event.key==='Enter')askAI()">
+                    <button onclick="askAI()" id="aiBtn" class="btn-primary px-4">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                <div class="flex gap-2 flex-wrap">
+                    <button onclick="setAIQuery('En iyi aksiyon filmleri 2024')" class="px-3 py-1 bg-[#252542] rounded-full text-sm hover:bg-[#1a1a2e] transition">🎬 Aksiyon</button>
+                    <button onclick="setAIQuery('Komedi filmi önerisi')" class="px-3 py-1 bg-[#252542] rounded-full text-sm hover:bg-[#1a1a2e] transition">😂 Komedi</button>
+                    <button onclick="setAIQuery('Bilim kurgu filmi öner')" class="px-3 py-1 bg-[#252542] rounded-full text-sm hover:bg-[#1a1a2e] transition">🚀 Bilim Kurgu</button>
+                    <button onclick="setAIQuery('Korku filmi önerisi')" class="px-3 py-1 bg-[#252542] rounded-full text-sm hover:bg-[#1a1a2e] transition">👻 Korku</button>
+                    <button onclick="setAIQuery('Romantik film öner')" class="px-3 py-1 bg-[#252542] rounded-full text-sm hover:bg-[#1a1a2e] transition">❤️ Romantik</button>
+                    <button onclick="setAIQuery('En popüler filmler şu an')" class="px-3 py-1 bg-[#252542] rounded-full text-sm hover:bg-[#1a1a2e] transition">🔥 Popüler</button>
+                </div>
+            </div>
+
+            <div id="aiChat" class="card min-h-[400px] max-h-[600px] overflow-y-auto">
+                <div class="flex items-start gap-3 mb-4">
+                    <div class="w-10 h-10 bg-gradient-to-br from-[#8b5cf6] to-[#ec4899] rounded-full flex items-center justify-center flex-shrink-0">
+                        <i class="fas fa-robot text-white"></i>
+                    </div>
+                    <div class="bg-[#252542] rounded-2xl px-4 py-3 max-w-[80%]">
+                        <p class="text-sm">Merhaba! Ben Aynur Sync Film AI. Sana film önerebilirim, film hakkında bilgi verebilirim. Nasıl yardımcı olabilirim? 🎬</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PROFILE SECTION -->
+        <section id="profile" class="section dashboard hidden">
+            <div class="profile-header">
+                <div class="profile-avatar-large" id="profileAvatar">A</div>
+                <div class="profile-name" id="profileName">Admin</div>
+                <div class="profile-role">Kullanıcı</div>
+            </div>
+
+            <div class="card">
+                <div class="settings-list">
+                    <div class="settings-item" onclick="openModal('editProfileModal')">
+                        <i class="fas fa-user-edit"></i>
+                        <div class="settings-item-info">
+                            <h4>Profili Düzenle</h4>
+                            <p>Kullanıcı adı ve bilgilerini değiştir</p>
+                        </div>
+                        <i class="fas fa-chevron-right settings-item-arrow"></i>
+                    </div>
+                    <div class="settings-item" onclick="openModal('themeModal')">
+                        <i class="fas fa-palette"></i>
+                        <div class="settings-item-info">
+                            <h4>Tema</h4>
+                            <p>Uygulama rengini değiştir</p>
+                        </div>
+                        <i class="fas fa-chevron-right settings-item-arrow"></i>
+                    </div>
+                    <div class="settings-item" onclick="showLegal()">
+                        <i class="fas fa-shield-alt"></i>
+                        <div class="settings-item-info">
+                            <h4>Kullanım Koşulları</h4>
+                            <p>Yasal beyan ve kurallar</p>
+                        </div>
+                        <i class="fas fa-chevron-right settings-item-arrow"></i>
+                    </div>
+                    <div class="settings-item" onclick="showCreators()">
+                        <i class="fab fa-instagram"></i>
+                        <div class="settings-item-info">
+                            <h4>Yapımcılar</h4>
+                            <p>Ekibimizi keşfet</p>
+                        </div>
+                        <i class="fas fa-chevron-right settings-item-arrow"></i>
+                    </div>
+                    <div class="settings-item" onclick="logout()">
+                        <i class="fas fa-sign-out-alt" style="color: #ef4444;"></i>
+                        <div class="settings-item-info">
+                            <h4 style="color: #ef4444;">Çıkış Yap</h4>
+                            <p>Oturumu sonlandır</p>
+                        </div>
+                        <i class="fas fa-chevron-right settings-item-arrow"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bottom Nav -->
+        <div class="bottom-nav">
+            <a href="#" class="bottom-nav-item active" data-section="home" onclick="showSection('home'); return false;">
+                <i class="fas fa-home"></i>
+                <span>Ana Sayfa</span>
+            </a>
+            <a href="#" class="bottom-nav-item" data-section="rooms" onclick="showSection('rooms'); return false;">
+                <i class="fas fa-tv"></i>
+                <span>İçerik</span>
+            </a>
+            <div class="bottom-nav-center" onclick="openModal('createModal')">
+                <i class="fas fa-plus"></i>
+            </div>
+            <a href="#" class="bottom-nav-item" data-section="profile" onclick="showSection('profile'); return false;">
+                <i class="fas fa-user"></i>
+                <span>Profil</span>
+            </a>
+            <a href="#" class="bottom-nav-item" data-section="ai" onclick="showSection('ai'); return false;">
+                <i class="fas fa-ellipsis-h"></i>
+                <span>Diğer</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- MODALLAR -->
+    <!-- Create Room Modal -->
+    <div id="createModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-plus-circle mr-2 text-[#8b5cf6]"></i>Yeni Oda Kur</h3>
+                <button class="modal-close" onclick="closeModal('createModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="form-label">Oda Adı</label>
+                    <input type="text" id="roomName" class="input-field" placeholder="Örn: Film Gecesi" required>
+                </div>
+                <div>
+                    <label class="form-label">Film (İsim veya Link)</label>
+                    <input type="text" id="roomMovie" class="input-field" placeholder="Film ismi, YouTube veya Raw linki">
+                    <p class="text-xs text-gray-500 mt-1">Boş bırakırsan odada seçebilirsiniz</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <label class="toggle-wrapper">
+                        <input type="checkbox" id="isPrivate" onchange="document.getElementById('passwordField').classList.toggle('hidden', !this.checked)">
+                        <div class="toggle-switch"></div>
+                        <span>Şifreli Oda</span>
+                    </label>
+                </div>
+                <div id="passwordField" class="hidden">
+                    <label class="form-label">Oda Şifresi</label>
+                    <input type="password" id="roomPassword" class="input-field" placeholder="Şifre">
+                </div>
+                <button onclick="createRoom()" class="btn-primary w-full mt-4">
+                    <i class="fas fa-plus mr-2"></i>Oda Kur
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Join Room Modal -->
+    <div id="joinModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-door-open mr-2 text-[#8b5cf6]"></i>Odaya Katıl</h3>
+                <button class="modal-close" onclick="closeModal('joinModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="form-label">Kullanıcı Adın</label>
+                    <input type="text" id="joinName" class="input-field" placeholder="Adınız" required>
+                </div>
+                <div>
+                    <label class="form-label">Oda Kodu veya Davet Linki</label>
+                    <input type="text" id="joinCode" class="input-field" placeholder="ABC123 veya https://..." required>
+                </div>
+                <div id="joinPasswordField" class="hidden">
+                    <label class="form-label">Oda Şifresi</label>
+                    <input type="password" id="joinPassword" class="input-field" placeholder="Şifre">
+                </div>
+                <button onclick="joinRoom()" class="btn-primary w-full mt-4">
+                    <i class="fas fa-door-open mr-2"></i>Katıl
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div id="profileModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-user mr-2 text-[#8b5cf6]"></i>Profil</h3>
+                <button class="modal-close" onclick="closeModal('profileModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="text-center py-4">
+                <div class="profile-avatar-large mx-auto" id="modalProfileAvatar">A</div>
+                <div class="profile-name mt-4" id="modalProfileName">Admin</div>
+                <div class="profile-role">Aktif Kullanıcı</div>
+            </div>
+            <div class="settings-list mt-4">
+                <div class="settings-item" onclick="closeModal('profileModal'); openModal('editProfileModal')">
+                    <i class="fas fa-edit"></i>
+                    <div class="settings-item-info"><h4>Profili Düzenle</h4></div>
+                    <i class="fas fa-chevron-right settings-item-arrow"></i>
+                </div>
+                <div class="settings-item" onclick="closeModal('profileModal'); openModal('themeModal')">
+                    <i class="fas fa-palette"></i>
+                    <div class="settings-item-info"><h4>Tema Değiştir</h4></div>
+                    <i class="fas fa-chevron-right settings-item-arrow"></i>
+                </div>
+                <div class="settings-item" onclick="logout()">
+                    <i class="fas fa-sign-out-alt" style="color:#ef4444"></i>
+                    <div class="settings-item-info"><h4 style="color:#ef4444">Çıkış Yap</h4></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Profile Modal -->
+    <div id="editProfileModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-user-edit mr-2 text-[#8b5cf6]"></i>Profili Düzenle</h3>
+                <button class="modal-close" onclick="closeModal('editProfileModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="form-label">Yeni Kullanıcı Adı</label>
+                    <input type="text" id="editUsername" class="input-field" placeholder="Yeni kullanıcı adı">
+                </div>
+                <button onclick="updateProfile()" class="btn-primary w-full">
+                    <i class="fas fa-save mr-2"></i>Kaydet
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Theme Modal -->
+    <div id="themeModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-palette mr-2 text-[#8b5cf6]"></i>Tema Seç</h3>
+                <button class="modal-close" onclick="closeModal('themeModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="space-y-4">
+                <p class="text-sm text-gray-400 mb-2">Favori rengini seç:</p>
+                <div class="theme-picker">
+                    <div class="theme-option purple active" onclick="changeTheme('purple')"></div>
+                    <div class="theme-option orange" onclick="changeTheme('orange')"></div>
+                    <div class="theme-option green" onclick="changeTheme('green')"></div>
+                    <div class="theme-option blue" onclick="changeTheme('blue')"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Legal Modal -->
+    <div id="legalModal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h3><i class="fas fa-shield-alt mr-2 text-[#8b5cf6]"></i>Kullanım Koşulları & Yasal Beyan</h3>
+                <button class="modal-close" onclick="closeModal('legalModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="legal-content">
+                <h4>1. Hizmet Kullanımı</h4>
+                <p>Aynur Sync platformu, kullanıcıların senkronize film izleme deneyimi yaşamasını sağlayan bir sosyal platformdur. Platformu kullanarak bu koşulları kabul etmiş sayılırsınız.</p>
+
+                <h4>2. Telif Hakkı Beyanı</h4>
+                <p>Aynur Sync, üçüncü taraf içerikleri barındırmaz. Kullanıcılar yalnızca yasal olarak edinilmiş içeriklerin linklerini paylaşabilir. Telif hakkı ihlali içeren içerikler derhal kaldırılacaktır.</p>
+
+                <h4>3. Kullanıcı Sorumlulukları</h4>
+                <ul>
+                    <li>Platformu yalnızca yasal amaçlarla kullanacaksınız.</li>
+                    <li>Başka kullanıcıların haklarını ihlal etmeyeceksiniz.</li>
+                    <li>Uygunsuz içerik paylaşmayacaksınız.</li>
+                    <li>Hesap bilgilerinizin güvenliğinden siz sorumlusunuz.</li>
+                </ul>
+
+                <h4>4. Gizlilik Politikası</h4>
+                <p>Kullanıcı verileri yalnızca platform işlevselliği için kullanılır. Veriler üçüncü taraflarla paylaşılmaz. Firebase Realtime Database kullanılarak saklanır.</p>
+
+                <h4>5. Yasal Sorumluluk Reddi</h4>
+                <p>Aynur Sync, kullanıcılar tarafından paylaşılan içeriklerden sorumlu değildir. İhlal bildirimleri için lütfen iletişime geçin.</p>
+
+                <h4>6. Değişiklikler</h4>
+                <p>Bu koşullar önceden haber verilmeksizin değiştirilebilir. Güncel koşullar her zaman bu sayfada yayınlanır.</p>
+
+                <p style="margin-top: 20px; text-align: center; color: #8b5cf6; font-weight: 600;">
+                    © 2026 Aynur Sync - Tüm Hakları Saklıdır
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Creators Modal -->
+    <div id="creatorsModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-code mr-2 text-[#8b5cf6]"></i>Yapımcılar</h3>
+                <button class="modal-close" onclick="closeModal('creatorsModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <p class="text-gray-400 text-sm mb-4">Bu uygulama 3 kişilik süper ekip tarafından geliştirildi!</p>
+
+            <a href="https://instagram.com/cupix369" target="_blank" class="creator-card">
+                <div class="creator-avatar"><i class="fab fa-instagram"></i></div>
+                <div class="creator-info">
+                    <h4>@cupix369</h4>
+                    <p>Lead Developer</p>
+                </div>
+            </a>
+
+            <a href="https://instagram.com/sof_ai_2672" target="_blank" class="creator-card">
+                <div class="creator-avatar" style="background: linear-gradient(135deg, #3b82f6, #06b6d4);"><i class="fab fa-instagram"></i></div>
+                <div class="creator-info">
+                    <h4>@sof_ai_2672</h4>
+                    <p>UI/UX Designer</p>
+                </div>
+            </a>
+
+            <a href="https://instagram.com/aynurrnyll0" target="_blank" class="creator-card">
+                <div class="creator-avatar" style="background: linear-gradient(135deg, #10b981, #34d399);"><i class="fab fa-instagram"></i></div>
+                <div class="creator-info">
+                    <h4>@aynurrnyll0</h4>
+                    <p>Product Manager</p>
+                </div>
+            </a>
+
+            <div class="made-with">
+                Made with <i class="fas fa-heart"></i> for Aynur
+            </div>
+            <div class="version-text">
+                Aynur Sync Ultimate v4.0
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifications Modal -->
+    <div id="notificationsModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-bell mr-2 text-[#8b5cf6]"></i>Bildirimler</h3>
+                <button class="modal-close" onclick="closeModal('notificationsModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="text-center py-8 text-gray-500">
+                <i class="fas fa-bell-slash text-4xl mb-4"></i>
+                <p>Henüz bildirim yok</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="anticrack.js"></script>
+    <script type="module" src="firebase-config.js"></script>
+    <script type="module" src="app.js"></script>
+</body>
+</html>

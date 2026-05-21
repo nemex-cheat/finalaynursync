@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="purple">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aynur Sync - Sinema Modu</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: { 900: '#0a0a0f', 800: '#12121a', 700: '#1a1a2e', 600: '#252542' },
+                        accent: { 400: '#8b5cf6', 500: '#7c3aed', 600: '#6d28d9' },
+                        neon: { blue: '#3b82f6', purple: '#a855f7', pink: '#ec4899' }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-dark-900 text-white min-h-screen overflow-hidden">
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="loading-screen">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">Odaya bağlanılıyor...</p>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast">
+        <div class="toast-icon"><i class="fas fa-info-circle"></i></div>
+        <span class="toast-text"></span>
+    </div>
+
+    <!-- Top Bar -->
+    <div class="glass fixed top-0 w-full z-50 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <a href="index.html" class="btn-icon" style="width:36px; height:36px;">
+                    <i class="fas fa-arrow-left"></i>
+                </a>
+                <div class="w-8 h-8 bg-gradient-to-br from-[#8b5cf6] to-[#ec4899] rounded-lg flex items-center justify-center">
+                    <i class="fas fa-play text-white text-sm"></i>
+                </div>
+                <div>
+                    <span class="font-bold text-sm block" id="roomTitle">Oda Adı</span>
+                    <span class="text-xs text-gray-500" id="roomCode">Kod: ---</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 px-3 py-1 bg-green-500/20 rounded-full">
+                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span class="text-xs text-green-400">Senkronize</span>
+                </div>
+                <div class="flex items-center gap-2 px-3 py-1 bg-[#252542] rounded-full">
+                    <i class="fas fa-users text-[#8b5cf6] text-xs"></i>
+                    <span class="text-xs" id="viewerCount">1 izleyici</span>
+                </div>
+                <button onclick="copyInviteLink()" class="btn-primary text-sm px-4 py-2">
+                    <i class="fas fa-share mr-1"></i>Davet
+                </button>
+                <button onclick="toggleFullscreen()" class="btn-icon" style="width:36px; height:36px;">
+                    <i class="fas fa-expand"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="watch-container">
+        <!-- Video Area -->
+        <div class="watch-video-area">
+            <!-- Link Input Section -->
+            <div class="link-section">
+                <select id="videoType" class="bg-[#252542] border border-[rgba(139,92,246,0.2)] rounded-xl px-4 py-3 text-white text-sm outline-none">
+                    <option value="raw">🔗 Raw Link</option>
+                    <option value="youtube">📺 YouTube</option>
+                </select>
+                <input type="text" id="videoUrl" placeholder="Video linkini yapıştır..." class="bg-[#252542] border border-[rgba(139,92,246,0.2)] rounded-xl px-4 py-3 text-white text-sm outline-none flex-1">
+                <button onclick="loadVideoFromInput()" class="btn-primary px-6 py-3 text-sm">
+                    <i class="fas fa-play mr-1"></i>Yükle
+                </button>
+            </div>
+
+            <!-- Video Player -->
+            <div class="video-wrapper" id="videoContainer">
+                <video id="videoPlayer" playsinline preload="metadata">
+                    <source src="" type="video/mp4">
+                    Tarayıcınız video oynatmayı desteklemiyor.
+                </video>
+
+                <!-- YouTube Player (hidden by default) -->
+                <div id="youtubePlayer" style="display:none; width:100%; height:100%;"></div>
+
+                <!-- Center Play Button -->
+                <div id="centerPlay" class="absolute inset-0 flex items-center justify-center bg-black/50 cursor-pointer" onclick="togglePlay()">
+                    <div class="w-20 h-20 bg-[#8b5cf6]/80 rounded-full flex items-center justify-center hover:scale-110 transition neon-glow">
+                        <i class="fas fa-play text-3xl text-white ml-1"></i>
+                    </div>
+                </div>
+
+                <!-- Controls -->
+                <div class="video-controls-overlay">
+                    <div class="video-progress" id="progressBar" onclick="seek(event)">
+                        <div class="video-progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="video-controls">
+                        <div class="flex items-center gap-4">
+                            <button onclick="togglePlay()" class="video-control-btn">
+                                <i class="fas fa-play" id="playIcon"></i>
+                            </button>
+                            <div class="video-volume">
+                                <button onclick="toggleMute()" class="video-control-btn">
+                                    <i class="fas fa-volume-up" id="volumeIcon"></i>
+                                </button>
+                                <input type="range" id="volumeSlider" min="0" max="100" value="100" oninput="setVolume(this.value)">
+                            </div>
+                            <span class="video-time" id="timeDisplay">0:00 / 0:00</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <button onclick="skip(-10)" class="video-control-btn" title="-10s">
+                                <i class="fas fa-undo-alt"></i>
+                            </button>
+                            <button onclick="skip(10)" class="video-control-btn" title="+10s">
+                                <i class="fas fa-redo-alt"></i>
+                            </button>
+                            <button onclick="syncNow()" class="video-control-btn" title="Senkronize Et">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                            <button onclick="toggleFullscreen()" class="video-control-btn">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Movie Info -->
+            <div class="card" style="padding: 16px;">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-bold" id="movieTitle">Film Seçilmedi</h2>
+                        <p class="text-gray-400 text-sm" id="movieInfo">Film yüklemek için link girin</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="showLoadMovie()" class="btn-primary text-sm px-4 py-2">
+                            <i class="fas fa-film mr-2"></i>Film Yükle
+                        </button>
+                        <button onclick="syncNow()" class="btn-secondary text-sm px-4 py-2" title="Senkronize Et">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Sidebar -->
+        <div class="watch-chat-area">
+            <div class="chat-header">
+                <h3><i class="fas fa-comments mr-2 text-[#8b5cf6]"></i>Sohbet</h3>
+                <span class="text-xs text-gray-500" id="chatViewerCount">1 online</span>
+            </div>
+
+            <div id="chatMessages" class="chat-messages">
+                <!-- Mesajlar buraya -->
+            </div>
+
+            <!-- Reactions -->
+            <div class="chat-reactions">
+                <button onclick="sendReaction('😂')" class="chat-reaction-btn">😂</button>
+                <button onclick="sendReaction('😱')" class="chat-reaction-btn">😱</button>
+                <button onclick="sendReaction('❤️')" class="chat-reaction-btn">❤️</button>
+                <button onclick="sendReaction('🔥')" class="chat-reaction-btn">🔥</button>
+                <button onclick="sendReaction('👏')" class="chat-reaction-btn">👏</button>
+                <button onclick="sendReaction('😢')" class="chat-reaction-btn">😢</button>
+            </div>
+
+            <!-- Input -->
+            <div class="chat-input-area">
+                <input type="text" id="chatInput" placeholder="Mesaj yaz..." 
+                    onkeypress="if(event.key==='Enter')sendMessage()">
+                <button onclick="sendMessage()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load Movie Modal -->
+    <div id="loadMovieModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-film mr-2 text-[#8b5cf6]"></i>Film Yükle</h3>
+                <button class="modal-close" onclick="closeModal('loadMovieModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="form-label">Video Türü</label>
+                    <select id="movieType" class="input-field">
+                        <option value="raw">🔗 Direkt Video Linki (MP4, GitHub Raw)</option>
+                        <option value="youtube">📺 YouTube Linki</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Video Linki</label>
+                    <input type="text" id="movieUrl" class="input-field" placeholder="https://...">
+                </div>
+                <div>
+                    <label class="form-label">Film İsmi (Opsiyonel)</label>
+                    <input type="text" id="movieSearch" class="input-field" placeholder="Film ismi...">
+                </div>
+                <button onclick="loadMovie()" class="btn-primary w-full">
+                    <i class="fas fa-play mr-2"></i>Film Yükle
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invite Modal -->
+    <div id="inviteModal" class="modal-overlay">
+        <div class="modal-content text-center">
+            <h3 class="text-xl font-bold mb-4"><i class="fas fa-share-alt mr-2 text-[#8b5cf6]"></i>Davet Linki</h3>
+            <p class="text-gray-400 text-sm mb-4">Arkadaşların bu linkle veya kodla katılabilir</p>
+            <div class="bg-[#12121a] rounded-xl p-4 mb-4 border border-[rgba(139,92,246,0.2)]">
+                <p class="text-[#8b5cf6] font-mono text-2xl font-bold tracking-widest" id="inviteCode">ABC123</p>
+                <p class="text-xs text-gray-500 mt-1">Oda Kodu</p>
+            </div>
+            <div class="bg-[#12121a] rounded-xl p-4 mb-4 border border-[rgba(139,92,246,0.2)]">
+                <p class="text-gray-400 text-xs mb-1">Davet Linki</p>
+                <p class="text-sm break-all text-gray-300" id="inviteLink">https://...</p>
+            </div>
+            <button onclick="copyToClipboard()" class="btn-primary w-full">
+                <i class="fas fa-copy mr-2"></i>Kopyala
+            </button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="anticrack.js"></script>
+    <script type="module" src="firebase-config.js"></script>
+    <script type="module" src="watch.js"></script>
+</body>
+</html>
